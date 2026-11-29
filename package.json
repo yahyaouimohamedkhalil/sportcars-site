@@ -1,0 +1,20 @@
+{
+  "name": "sportcars-site",
+  "version": "1.0.0",
+  "description": "Sport Cars Hub - a small Express website used for a CI/CD lab (Docker, Jenkins, Kubernetes)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "jest --forceExit"
+  },
+  "author": "Mohammed Khalil Yahyaoui",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2",
+    "prom-client": "^15.1.3"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "supertest": "^7.0.0"
+  }
+}
