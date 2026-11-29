@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sportcars
+  labels:
+    app: sportcars
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: sportcars
+  template:
+    metadata:
+      labels:
+        app: sportcars
+    spec:
+      containers:
+        - name: sportcars
+          # Jenkins replaces this with <dockerhub-user>/sportcars-site:<build>
+          image: sportcars-site:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: sportcars-secret
+                  key: API_KEY
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sportcars-service
+  labels:
+    app: sportcars
+spec:
+  type: NodePort
+  selector:
+    app: sportcars
+  ports:
+    - name: http
+      port: 80
+      targetPort: 3000
+      nodePort: 30080
