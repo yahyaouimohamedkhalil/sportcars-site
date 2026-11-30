@@ -1,14 +1,20 @@
 FROM node:20-alpine
 
+ENV NODE_ENV=production
 WORKDIR /app
 
+# Install only production dependencies, exactly as locked
 COPY package*.json ./
-RUN npm install --omit=dev
+RUN npm ci --omit=dev && npm cache clean --force
 
-COPY . .
+# Copy the app and give the files to the non-root user
+COPY --chown=node:node . .
+
+USER node
 
 EXPOSE 3000
 
-USER node
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \
+  CMD wget -qO- http://localhost:3000/health || exit 1
 
 CMD ["node", "server.js"]
