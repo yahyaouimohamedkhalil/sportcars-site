@@ -2,7 +2,7 @@
 
 I built this project for my DevOps lab (TP DevOps – ISET Kasserine). It is a small **Sport Cars Hub** website made with **Node.js + Express**, which I use to practice a full CI/CD chain:
 
-**GitHub → Jenkins → Docker Hub → Kubernetes (minikube) → Prometheus / Grafana**
+**GitHub → Jenkins → Docker registry → Kubernetes (minikube) → Prometheus / Grafana**
 
 ## What the app does
 
@@ -19,8 +19,8 @@ I built this project for my DevOps lab (TP DevOps – ISET Kasserine). It is a s
       ┌───────────────┬───────────────┼────────────────┬──────────────────────┐
       ▼               ▼               ▼                ▼                      ▼
   Checkout        Tests (Jest)   Docker build     Docker push         Deploy to Kubernetes
-                                 (BUILD_NUMBER    (Docker Hub)        (kubectl apply +
-                                  + latest)                            rollout status)
+                                 (BUILD_NUMBER    (local registry     (kubectl apply +
+                                  + latest)       localhost:5000)     rollout status)
                                                                               │
                                                                               ▼
                                                       minikube: Deployment (2 replicas)
@@ -38,7 +38,7 @@ I built this project for my DevOps lab (TP DevOps – ISET Kasserine). It is a s
 | `server.test.js` | 3 Jest + Supertest tests |
 | `public/` | HTML + CSS of the website (no images, only CSS and emoji) |
 | `Dockerfile` | `node:20-alpine` image, runs as the `node` user |
-| `Jenkinsfile` | Checkout → Tests → Docker build → Docker push → Deploy |
+| `Jenkinsfile` | Checkout → Tests → Docker build → Docker push (local registry) → Deploy |
 | `k8s/deployment.yaml` | Deployment (2 replicas, probes, resource limits, `API_KEY` from a Secret) + NodePort Service |
 | `k8s/secret.yaml` | Secret template (placeholder value only) |
 | `monitoring/servicemonitor.yaml` | Tells Prometheus to scrape `/metrics` |
@@ -87,10 +87,22 @@ docker network connect minikube jenkins
 
 Jenkins is then available on http://localhost:8090 (on my PC port 8080 was already taken by another service).
 
-Credentials I created in Jenkins:
+Credential I created in Jenkins:
 
-- `docker-hub-credentials` – *Username with password* (Docker Hub username + access token)
 - `kubeconfig` – *Secret file* (minikube kubeconfig with the server set to `https://192.168.49.2:8443`)
+
+### Image registry
+
+I push the images to a private registry that runs inside minikube (registry addon), so no external account is needed:
+
+```bash
+minikube addons enable registry
+# expose it as localhost:5000 for the Docker daemon used by Jenkins
+docker run -d --name registry-bridge --restart unless-stopped --network minikube -p 5000:5000 alpine/socat TCP-LISTEN:5000,fork,reuseaddr TCP:192.168.49.2:5000
+```
+
+The pods then pull `localhost:5000/sportcars-site:<build>` directly from the node.
+To use Docker Hub instead, `REGISTRY` in the Jenkinsfile becomes the Docker Hub username and a `docker login` step with a *Username with password* credential is added before the push.
 
 Then a **Pipeline** job using *Pipeline script from SCM* pointing to this repository (branch `main`).
 
