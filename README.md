@@ -110,9 +110,9 @@ Then a **Pipeline** job using *Pipeline script from SCM* pointing to this reposi
 
 ```bash
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
-helm install monitoring prometheus-community/kube-prometheus-stack
+helm install monitoring prometheus-community/kube-prometheus-stack --namespace monitoring --create-namespace --set alertmanager.enabled=false --set nodeExporter.enabled=false --set prometheus.prometheusSpec.serviceMonitorSelectorNilUsesHelmValues=false
 kubectl apply -f monitoring/servicemonitor.yaml
-kubectl port-forward svc/monitoring-grafana 3001:80
+kubectl -n monitoring port-forward svc/monitoring-grafana 3002:80
 ```
 
 In Grafana I query: `rate(http_requests_total[1m])`
