@@ -61,6 +61,8 @@ docker build -t sportcars-site .
 docker run -d -p 3000:3000 --name sportcars sportcars-site
 ```
 
+> On my machine port 3000 was already used by another program, so I ran the app with `PORT=3001 npm start` and `docker run -d -p 3001:3000 ...`. The app reads the `PORT` environment variable, so no code change was needed.
+
 ### 3. On Kubernetes (minikube)
 
 ```bash
@@ -76,12 +78,14 @@ minikube service sportcars-service --url
 
 ```bash
 docker build -t jenkins-devops ./jenkins
-docker run -d --name jenkins -u root -p 8080:8080 -p 50000:50000 \
+docker run -d --name jenkins -u root -p 8090:8080 -p 50000:50000 \
   -v jenkins_home:/var/jenkins_home \
   -v /var/run/docker.sock:/var/run/docker.sock \
   jenkins-devops
 docker network connect minikube jenkins
 ```
+
+Jenkins is then available on http://localhost:8090 (on my PC port 8080 was already taken by another service).
 
 Credentials I created in Jenkins:
 
