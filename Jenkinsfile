@@ -2,9 +2,10 @@ pipeline {
     agent any
 
     environment {
-        // Username + access token stored in Jenkins (Manage Jenkins > Credentials)
-        DOCKERHUB = credentials('docker-hub-credentials')
-        IMAGE     = "${DOCKERHUB_USR}/sportcars-site"
+        // Private registry running inside minikube (registry addon),
+        // reachable as localhost:5000 from Docker and from the cluster nodes
+        REGISTRY = 'localhost:5000'
+        IMAGE    = "${REGISTRY}/sportcars-site"
     }
 
     options {
@@ -33,7 +34,6 @@ pipeline {
 
         stage('Docker push') {
             steps {
-                sh 'echo "$DOCKERHUB_PSW" | docker login -u "$DOCKERHUB_USR" --password-stdin'
                 sh "docker push ${IMAGE}:${BUILD_NUMBER}"
                 sh "docker push ${IMAGE}:latest"
             }
@@ -52,9 +52,6 @@ pipeline {
     }
 
     post {
-        always {
-            sh 'docker logout || true'
-        }
         success {
             echo "Deployed ${IMAGE}:${BUILD_NUMBER} to Kubernetes"
         }

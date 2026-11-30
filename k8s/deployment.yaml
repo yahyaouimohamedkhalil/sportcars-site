@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: sportcars
-          # Jenkins replaces this with <dockerhub-user>/sportcars-site:<build>
+          # Jenkins replaces this with localhost:5000/sportcars-site:<build>
           image: sportcars-site:latest
           imagePullPolicy: IfNotPresent
           ports:
